@@ -41,6 +41,7 @@ export async function GET(request: Request) {
       .from("products")
       .select("id, name, category, price_usd, product_variants(price_usd)")
       .eq("is_active", true)
+      .neq("category", "Usados")
       .limit(1000);
 
     if (error) {

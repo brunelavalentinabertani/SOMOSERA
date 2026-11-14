@@ -5,6 +5,7 @@ import { hasActiveProductPrice } from "../lib/productSort";
 import { absoluteUrl, productPath } from "../lib/seo";
 
 const categoryUrls = [
+  "/usados",
   "/products?brand=Apple&category=Iphones",
   "/products?brand=Apple&category=Macbooks",
   "/products?brand=Apple&category=Ipads",
@@ -26,10 +27,10 @@ function xmlSafeUrl(path: string) {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { data } = await supabase
     .from("products")
-    .select("id, name, price_usd, product_variants(price_usd)")
+    .select("id, name, category, price_usd, product_variants(price_usd)")
     .eq("is_active", true);
   const products = (data ?? []).filter(
-    (product) => !isProductHidden(product) && hasActiveProductPrice(product),
+    (product) => product.category !== "Usados" && !isProductHidden(product) && hasActiveProductPrice(product),
   );
 
   return [

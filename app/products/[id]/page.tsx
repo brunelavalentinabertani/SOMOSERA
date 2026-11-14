@@ -46,6 +46,7 @@ const getProduct = cache(async (routeId: string) => {
     .select(productSelect)
     .eq("id", id)
     .eq("is_active", true)
+    .neq("category", "Usados")
     .single<Product>();
 
   if (error || !data || isProductHidden(data) || !hasActiveProductPrice(data)) return null;
@@ -57,6 +58,7 @@ export async function generateStaticParams() {
     .from("products")
     .select("id, name, price_usd, product_variants(price_usd)")
     .eq("is_active", true)
+    .neq("category", "Usados")
 
   return (data ?? [])
     .filter((product) => !isProductHidden(product) && hasActiveProductPrice(product))

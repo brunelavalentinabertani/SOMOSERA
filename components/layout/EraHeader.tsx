@@ -16,6 +16,7 @@ type SearchResult = {
 
 const navItems = [
     ...catalogNavigation,
+    { id: "used", label: "Usados", href: "/usados", accent: true },
     { label: "Nosotros", href: "/nosotros" },
 ];
 
@@ -152,7 +153,13 @@ export default function EraHeader() {
 
                     <nav className="hidden items-center gap-5 text-[12px] font-semibold xl:flex 2xl:gap-9 2xl:text-[13px]">
                         {navItems.map((item) => (
-                            <Link key={item.label} href={item.href} className="hover:text-era-blue">
+                            <Link
+                                key={item.label}
+                                href={item.href}
+                                className={"accent" in item && item.accent
+                                    ? "rounded-full bg-era-orange px-3 py-1.5 text-white transition hover:bg-era-black"
+                                    : "hover:text-era-blue"}
+                            >
                                 {item.label}
                             </Link>
                         ))}
@@ -195,7 +202,9 @@ export default function EraHeader() {
                                         key={item.label}
                                         href={item.href}
                                         onClick={() => setMobileMenuOpen(false)}
-                                        className="border-b border-era-line py-3 hover:text-era-blue"
+                                        className={"accent" in item && item.accent
+                                            ? "border-b border-era-line py-3 font-black text-era-orange"
+                                            : "border-b border-era-line py-3 hover:text-era-blue"}
                                     >
                                         {item.label}
                                     </Link>
