@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Battery, Database, MessageCircle, Palette } from "lucide-react";
 import ProductPrice from "../../components/product/ProductPrice";
+import { useCurrencyPreference } from "../../components/pricing/CurrencyPreference";
 import { calculatePrices } from "../../lib/pricing";
 import type { UsedPhone } from "./types";
 
@@ -53,6 +54,7 @@ function whatsappHref(phone: UsedPhoneGroup) {
 }
 
 export default function UsedPhonesClient({ phones }: { phones: UsedPhone[] }) {
+  const { currency } = useCurrencyPreference();
   const lines = useMemo(
     () => Array.from(new Set(phones.map((phone) => phone.line))).sort((a, b) => b - a),
     [phones],
@@ -98,7 +100,7 @@ export default function UsedPhonesClient({ phones }: { phones: UsedPhone[] }) {
           <button
             type="button"
             onClick={() => setActiveLine(null)}
-            className={`h-9 rounded-full border px-4 text-[12px] font-bold transition ${
+            className={`h-9 cursor-pointer rounded-full border px-4 text-[12px] font-bold transition ${
               activeLine === null
                 ? "border-era-black bg-era-black text-white"
                 : "border-era-line bg-white hover:border-era-black"
@@ -111,7 +113,7 @@ export default function UsedPhonesClient({ phones }: { phones: UsedPhone[] }) {
               key={line}
               type="button"
               onClick={() => setActiveLine(line)}
-              className={`h-9 rounded-full border px-4 text-[12px] font-bold transition ${
+              className={`h-9 cursor-pointer rounded-full border px-4 text-[12px] font-bold transition ${
                 activeLine === line
                   ? "border-era-black bg-era-black text-white"
                   : "border-era-line bg-white hover:border-era-black"
@@ -183,15 +185,17 @@ export default function UsedPhonesClient({ phones }: { phones: UsedPhone[] }) {
                       )}
                     </div>
 
-                    <a
-                      href={whatsappHref(phone)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-auto flex h-10 items-center justify-center gap-2 rounded-[4px] bg-era-black px-4 text-[12px] font-bold text-white transition hover:bg-era-blue"
-                    >
-                      <MessageCircle size={16} />
-                      Consultar
-                    </a>
+                    <div className={`mt-auto ${currency === "ARS" ? "pt-5" : ""}`}>
+                      <a
+                        href={whatsappHref(phone)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex h-10 items-center justify-center gap-2 rounded-[4px] bg-era-black px-4 text-[12px] font-bold text-white transition hover:bg-era-blue"
+                      >
+                        <MessageCircle size={16} />
+                        Consultar
+                      </a>
+                    </div>
                   </article>
                 );
               })}

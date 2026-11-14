@@ -157,7 +157,7 @@ export default function EraHeader() {
                                 key={item.label}
                                 href={item.href}
                                 className={"accent" in item && item.accent
-                                    ? "rounded-full bg-era-orange px-3 py-1.5 text-white transition hover:bg-era-black"
+                                    ? "text-era-orange transition hover:text-era-black"
                                     : "hover:text-era-blue"}
                             >
                                 {item.label}
