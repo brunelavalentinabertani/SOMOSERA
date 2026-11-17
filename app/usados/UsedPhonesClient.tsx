@@ -46,7 +46,7 @@ function groupPhones(phones: UsedPhone[]) {
 function whatsappHref(phone: UsedPhoneGroup) {
   const message = [
     "Hola! Quiero consultar por este usado seleccionado:",
-    `${phone.model} - ${phone.color} - ${phone.storageGb} GB - Batería ${phone.batteryHealth}%`,
+    `${phone.model} - ${phone.color} - ${phone.storageGb ? `${phone.storageGb} GB` : "Capacidad sin dato"} - Batería ${phone.batteryHealth}%`,
     `USD ${phone.priceUsd} - Código ${phone.codes[0]}`,
   ].join("\n");
 
@@ -169,7 +169,7 @@ export default function UsedPhonesClient({ phones }: { phones: UsedPhone[] }) {
                       </span>
                       <span className="flex flex-col gap-1.5">
                         <Database size={16} strokeWidth={1.8} />
-                        {phone.storageGb} GB
+                        {phone.storageGb ? `${phone.storageGb} GB` : "Sin dato"}
                       </span>
                       <span className="flex flex-col gap-1.5">
                         <Battery size={16} strokeWidth={1.8} />

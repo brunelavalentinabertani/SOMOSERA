@@ -4,7 +4,7 @@ export type UsedPhone = {
   model: string;
   line: number;
   color: string;
-  storageGb: number;
+  storageGb: number | null;
   batteryHealth: number;
   priceUsd: number;
 };
@@ -16,7 +16,7 @@ export function parseUsedPhone(product: {
   price_usd: number | null;
 }): UsedPhone | null {
   const details = product.description.match(
-    /Color: (.+?)\. Capacidad: (\d+) GB\. Batería: (\d+)%\. Código: ([A-Z0-9-]+)\./,
+    /Color: (.+?)\. Capacidad: (?:(\d+) GB|(Sin dato))\. Batería: (\d+)%\. Código: ([A-Z0-9-]+)\./,
   );
   const line = product.name.match(/iPhone\s+(\d+)/i);
 
@@ -26,12 +26,12 @@ export function parseUsedPhone(product: {
 
   return {
     id: product.id,
-    code: details[4],
+    code: details[5],
     model: product.name,
     line: Number(line[1]),
     color: details[1],
-    storageGb: Number(details[2]),
-    batteryHealth: Number(details[3]),
+    storageGb: details[2] ? Number(details[2]) : null,
+    batteryHealth: Number(details[4]),
     priceUsd: Number(product.price_usd),
   };
 }
