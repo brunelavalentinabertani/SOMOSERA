@@ -27,6 +27,8 @@ const DISCOUNTS_USD = {
     SOMOSERA35: 35,
 } as const;
 
+const ALTARIS_MIN_PRICE_USD = 400;
+
 type DiscountCode = keyof typeof DISCOUNTS_USD;
 
 const DISCOUNT_CODES = Object.keys(DISCOUNTS_USD) as DiscountCode[];
@@ -407,10 +409,19 @@ export default function ProductDetail({
 
     const regularBasePriceUsd = activeVariant ? activeVariant.price_usd : product.price_usd ?? null;
     const shouldConsult = regularBasePriceUsd === null || regularBasePriceUsd <= 0;
-    const discountApplied = acceptsDiscountCode
+    const acceptsAltarisForSelectedPrice = acceptsAltarisDiscountCode
+        && regularBasePriceUsd !== null
+        && regularBasePriceUsd > ALTARIS_MIN_PRICE_USD;
+    const appliedCodeIsEligible = appliedDiscountCode === "ALTARIS25"
+        ? acceptsAltarisForSelectedPrice
+        : acceptsGeneralDiscountCode;
+    const discountApplied = appliedCodeIsEligible
         && discountStatus === "applied"
         && appliedDiscountCode !== null
         && !shouldConsult;
+    const displayedDiscountStatus = discountStatus === "applied" && !discountApplied
+        ? "invalid"
+        : discountStatus;
     const discountUsd = appliedDiscountCode ? DISCOUNTS_USD[appliedDiscountCode] : 0;
     const basePriceUsd = discountApplied && regularBasePriceUsd !== null
         ? Math.max(regularBasePriceUsd - discountUsd, 0)
@@ -427,7 +438,7 @@ export default function ProductDetail({
         const normalizedCode = discountCode.trim().toUpperCase();
         const isValidCode = isDiscountCode(normalizedCode);
         const isEligibleForCode = normalizedCode === "ALTARIS25"
-            ? acceptsAltarisDiscountCode
+            ? acceptsAltarisForSelectedPrice
             : acceptsGeneralDiscountCode;
         const isValid = isValidCode && isEligibleForCode && !shouldConsult;
         setDiscountStatus(isValid ? "applied" : "invalid");
@@ -528,10 +539,10 @@ export default function ProductDetail({
                                         </button>
                                     </form>
                                     <div aria-live="polite" className="mt-2 min-h-5 text-[12px] font-semibold">
-                                        {discountStatus === "applied" && (
+                                        {displayedDiscountStatus === "applied" && (
                                             <p className="text-era-success">¡Código aplicado! Ahorrás USD {discountUsd}.</p>
                                         )}
-                                        {discountStatus === "invalid" && (
+                                        {displayedDiscountStatus === "invalid" && (
                                             <p className="text-era-orange">El código ingresado no es válido.</p>
                                         )}
                                     </div>
