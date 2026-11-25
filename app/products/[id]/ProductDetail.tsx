@@ -15,12 +15,13 @@ import {
 import { Product, ProductColor } from "@/types/product";
 import EraHeader from "../../../components/layout/EraHeader";
 import { calculatePrices } from "../../../lib/pricing";
-import { isDiscountEligibleProduct } from "../../../lib/discountProducts";
+import { isDiscountEligibleProduct, isFotoVideoProduct } from "../../../lib/discountProducts";
 import { getWarranty } from "../../../lib/warranty";
 import { getProductDisplayPrice } from "../../../lib/productSort";
 import ProductPrice from "../../../components/product/ProductPrice";
 
 const DISCOUNTS_USD = {
+    ALTARIS25: 25,
     GABI25: 25,
     HEYBACO25: 25,
     SOMOSERA35: 35,
@@ -279,7 +280,9 @@ export default function ProductDetail({
         { ...getWarranty(product.brand), Icon: ShieldCheck },
         ...detailBenefits,
     ];
-    const acceptsDiscountCode = isDiscountEligibleProduct(product);
+    const acceptsGeneralDiscountCode = isDiscountEligibleProduct(product);
+    const acceptsAltarisDiscountCode = isFotoVideoProduct(product);
+    const acceptsDiscountCode = acceptsGeneralDiscountCode || acceptsAltarisDiscountCode;
 
     useEffect(() => {
         let active = true;
@@ -422,7 +425,11 @@ export default function ProductDetail({
     const handleApplyDiscount = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const normalizedCode = discountCode.trim().toUpperCase();
-        const isValid = acceptsDiscountCode && !shouldConsult && isDiscountCode(normalizedCode);
+        const isValidCode = isDiscountCode(normalizedCode);
+        const isEligibleForCode = normalizedCode === "ALTARIS25"
+            ? acceptsAltarisDiscountCode
+            : acceptsGeneralDiscountCode;
+        const isValid = isValidCode && isEligibleForCode && !shouldConsult;
         setDiscountStatus(isValid ? "applied" : "invalid");
         setAppliedDiscountCode(isValid ? normalizedCode : null);
     };
@@ -433,7 +440,9 @@ export default function ProductDetail({
             if (appliedDiscountCode === "SOMOSERA35") {
                 message = `¡Hola! ¡Soy parte de la comunidad de SOMOS ERA! 🚀 Quiero consultar por ${product.name}`;
             } else {
-                const discountEmoji = String.fromCodePoint(appliedDiscountCode === "HEYBACO25" ? 0x1f4f7 : 0x1f680);
+                const discountEmoji = String.fromCodePoint(
+                    appliedDiscountCode === "HEYBACO25" || appliedDiscountCode === "ALTARIS25" ? 0x1f4f7 : 0x1f680,
+                );
                 message = `Hola! ¡Tengo mi código de descuento ${appliedDiscountCode}! ${discountEmoji} Quiero consultar por ${product.name}`;
             }
         }

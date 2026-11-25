@@ -4,7 +4,7 @@ type DiscountProduct = {
   name: string;
 };
 
-const mediaCategories = new Set(["fotografia", "filmadoras", "drones"]);
+const mediaCategories = new Set(["foto video", "fotografia", "filmadoras", "drones"]);
 
 const mediaAccessoryTerms = [
   "adaptador",
@@ -68,4 +68,8 @@ export function isDiscountEligibleProduct(product: DiscountProduct) {
   }
 
   return !isMediaAccessory(product.name);
+}
+
+export function isFotoVideoProduct(product: Pick<DiscountProduct, "category">) {
+  return mediaCategories.has(normalize(product.category));
 }
