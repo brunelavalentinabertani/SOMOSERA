@@ -6,7 +6,7 @@ import { productPath } from "../../lib/seo";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, MessageCircle } from "lucide-react";
 import { Product } from "@/types/product";
-import { calculatePrices } from "../../lib/pricing";
+import { applyUsdDiscount, calculatePrices } from "../../lib/pricing";
 import ProductPrice from "../../components/product/ProductPrice";
 import ProductSort from "../../components/product/ProductSort";
 import { getProductDisplayPrice, sortProductsByPrice, type ProductSortOrder } from "../../lib/productSort";
@@ -77,25 +77,34 @@ function getProductImage(product: Product) {
 export function ProductTile({
   product,
   settings,
+  offer,
 }: {
   product: Product;
   settings: Settings | null;
+  offer?: { query: string; discountUsd: number };
 }) {
   const image = getProductImage(product);
-  const price = getProductDisplayPrice(product);
-  const shouldConsult = price === null || price <= 0;
-  if (shouldConsult) return null;
+  const regularPrice = getProductDisplayPrice(product);
+  if (regularPrice === null || regularPrice <= 0) return null;
 
+  const price = offer ? applyUsdDiscount(regularPrice, offer.discountUsd) : regularPrice;
+  const href = offer ? `${productPath(product)}?${offer.query}` : productPath(product);
+
+  const multipliers = {
+    transferMultiplier: settings?.transfer_multiplier,
+    listMultiplier: settings?.list_multiplier,
+  };
   const prices = settings?.usd_rate
-    ? calculatePrices(price, settings.usd_rate, {
-      transferMultiplier: settings.transfer_multiplier,
-      listMultiplier: settings.list_multiplier,
-    })
+    ? calculatePrices(price, settings.usd_rate, multipliers)
     : null;
+  const previousPrice = offer ? {
+    usd: regularPrice,
+    ars: settings?.usd_rate ? calculatePrices(regularPrice, settings.usd_rate, multipliers) : null,
+  } : undefined;
 
   return (
     <article className="relative flex min-h-[430px] flex-col rounded-[8px] border border-era-line bg-white p-4 sm:min-h-[500px] sm:p-5 lg:min-h-[520px] lg:p-6">
-      <Link href={productPath(product)} className="relative block h-[150px] sm:h-[180px] lg:h-[190px]">
+      <Link href={href} className="relative block h-[150px] sm:h-[180px] lg:h-[190px]">
         {image ? (
           <Image src={image} alt={product.name} fill className="object-contain" sizes="18vw" />
         ) : (
@@ -109,14 +118,14 @@ export function ProductTile({
         <div className="flex min-h-[200px] flex-col justify-start gap-3 select-text sm:min-h-[230px]">
           <h3 className="min-h-[78px] text-[14px] font-black leading-tight sm:min-h-[92px] sm:text-[16px]">{product.name}</h3>
 
-          {prices ? (
-            <ProductPrice priceUsd={price} prices={prices} />
+          {prices || previousPrice ? (
+            <ProductPrice priceUsd={price} prices={prices} regularPrice={previousPrice} />
           ) : (
             <p className="text-[16px] font-black text-era-text-muted">Calculando precios...</p>
           )}
         </div>
         <Link
-          href={productPath(product)}
+          href={href}
           className="mt-auto flex h-10 items-center justify-center rounded-[4px] border border-era-gray-niebla text-[12px] font-bold transition hover:border-era-black"
         >
           Ver detalle

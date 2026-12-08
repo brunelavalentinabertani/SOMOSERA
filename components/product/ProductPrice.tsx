@@ -7,13 +7,27 @@ import { type Currency, useCurrencyPreference } from "../pricing/CurrencyPrefere
 
 type CalculatedPrices = ReturnType<typeof calculatePrices>;
 
+function getInstallmentPlan(prices: CalculatedPrices) {
+    return prices.installments.find((installment) => installment.count === 6) ?? prices.installments[0];
+}
+
+function getFinancedPrice(plan: ReturnType<typeof getInstallmentPlan>) {
+    return Math.round(plan.amount) * plan.count;
+}
+
+function PreviousPrice({ price }: { price: string }) {
+    return <p className="mt-2 text-[13px] font-semibold text-era-text-muted">Antes <s>{price}</s></p>;
+}
+
 export default function ProductPrice({
     priceUsd,
     prices,
+    regularPrice,
     variant = "card",
 }: {
     priceUsd: number;
-    prices: CalculatedPrices;
+    prices: CalculatedPrices | null;
+    regularPrice?: { usd: number; ars: CalculatedPrices | null };
     variant?: "card" | "detail";
 }) {
     const { currency, currencyRevision } = useCurrencyPreference();
@@ -26,24 +40,21 @@ export default function ProductPrice({
         isDetail && localCurrency?.globalRevision === currencyRevision
             ? localCurrency.currency
             : currency;
-    const installmentPlan =
-        prices.installments.find((installment) => installment.count === 6) ??
-        prices.installments[0];
-    const financedPrice = Math.round(installmentPlan.amount) * installmentPlan.count;
-
-    if (displayCurrency === "USD") {
+    if (displayCurrency === "USD" || !prices) {
         return (
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <p className={`${isDetail ? "text-[13px]" : "text-[11px]"} font-bold uppercase tracking-[0.08em] text-era-text-muted`}>
                         Precio abonando en USD
                     </p>
+                    {regularPrice && <PreviousPrice price={`USD ${formatPrice(regularPrice.usd)}`} />}
                     <p className={`${isDetail ? "mt-1 text-[34px] sm:text-[38px]" : "mt-1 text-[20px]"} font-black leading-none text-era-orange`}>
+                        {regularPrice && <span className="mr-2 align-middle text-[13px] font-bold text-era-black">Ahora</span>}
                         USD {formatPrice(priceUsd)}
                     </p>
                 </div>
 
-                {isDetail && (
+                {isDetail && prices && (
                     <button
                         type="button"
                         onClick={() => setLocalCurrency({ currency: "ARS", globalRevision: currencyRevision })}
@@ -56,11 +67,17 @@ export default function ProductPrice({
         );
     }
 
+    const installmentPlan = getInstallmentPlan(prices);
+    const financedPrice = getFinancedPrice(installmentPlan);
+    const regularArs = regularPrice?.ars;
+
     return (
         <div className={isDetail ? "space-y-4" : "space-y-3"}>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
+                    {regularArs && <PreviousPrice price={`$${formatPrice(getFinancedPrice(getInstallmentPlan(regularArs)))}`} />}
                     <p aria-live="polite" className={`${isDetail ? "text-[32px] sm:text-[36px]" : "text-[20px]"} font-black leading-none text-era-black`}>
+                        {regularArs && <span className="mr-2 align-middle text-[13px] font-bold">Ahora</span>}
                         ${formatPrice(financedPrice)}
                     </p>
                 </div>
@@ -80,9 +97,17 @@ export default function ProductPrice({
                 6 cuotas sin interés de ${formatPrice(installmentPlan.amount)}
             </p>
 
-            <p className={`${isDetail ? "text-[16px]" : "text-[13px]"} font-bold text-era-orange`}>
-                Transferencia bancaria: ${formatPrice(prices.transferPrice)}
-            </p>
+            {regularArs ? (
+                <div className="text-[13px] font-semibold">
+                    <p>Transferencia bancaria</p>
+                    <p className="mt-1 text-era-text-muted">Antes <s>${formatPrice(regularArs.transferPrice)}</s></p>
+                    <p className="mt-1 font-bold text-era-orange">Ahora ${formatPrice(prices.transferPrice)}</p>
+                </div>
+            ) : (
+                <p className={`${isDetail ? "text-[16px]" : "text-[13px]"} font-bold text-era-orange`}>
+                    Transferencia bancaria: ${formatPrice(prices.transferPrice)}
+                </p>
+            )}
         </div>
     );
 }

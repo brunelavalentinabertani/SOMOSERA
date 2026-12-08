@@ -5,7 +5,7 @@ import { isDiscountEligibleProduct } from "../../lib/discountProducts";
 import { hasActiveProductPrice } from "../../lib/productSort";
 import { supabase } from "../../lib/supabaseClient";
 import type { Product } from "@/types/product";
-import DiscountProductsGrid from "./DiscountProductsGrid";
+import SelectedProductsGrid from "../../components/product/SelectedProductsGrid";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +77,7 @@ export default async function DiscountProductsPage() {
           <h2 className="text-[24px] font-black">Equipos seleccionados</h2>
           <p className="text-[13px] font-semibold text-era-text-muted">{products.length} productos</p>
         </div>
-        <DiscountProductsGrid products={products} />
+        <SelectedProductsGrid products={products} />
       </section>
     </main>
   );

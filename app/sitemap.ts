@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
 import { supabase } from "../lib/supabaseClient";
 import { isProductHidden } from "../lib/catalogVisibility";
+import { CHRISTMAS_OFFERS_PATH } from "../lib/christmasOffers";
 import { hasActiveProductPrice } from "../lib/productSort";
 import { absoluteUrl, productPath } from "../lib/seo";
 
 const categoryUrls = [
+  CHRISTMAS_OFFERS_PATH,
   "/usados",
   "/products?brand=Apple&category=Iphones",
   "/products?brand=Apple&category=Macbooks",

@@ -5,6 +5,7 @@ import { cache } from "react"
 import ProductDetail from "./ProductDetail"
 import { Product } from "@/types/product"
 import { isProductHidden } from "../../../lib/catalogVisibility"
+import { CHRISTMAS_OFFER_QUERY, isChristmasOfferProduct } from "../../../lib/christmasOffers"
 import { hasActiveProductPrice } from "../../../lib/productSort"
 import { absoluteUrl, extractProductId, productPath, seoDescription } from "../../../lib/seo"
 
@@ -107,10 +108,12 @@ export async function generateMetadata({
 
 export default async function ProductPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ oferta?: string | string[] }>
 }) {
-  const { id } = await params
+  const [{ id }, { oferta }] = await Promise.all([params, searchParams]);
 
   if (!id) {
     return notFound()
@@ -121,9 +124,12 @@ export default async function ProductPage({
     return notFound()
   }
 
+  const hasChristmasOffer = oferta === CHRISTMAS_OFFER_QUERY.oferta && isChristmasOfferProduct(data);
   const canonicalPath = productPath(data);
   if (`/products/${id}` !== canonicalPath) {
-    permanentRedirect(canonicalPath);
+    permanentRedirect(hasChristmasOffer
+      ? `${canonicalPath}?${new URLSearchParams(CHRISTMAS_OFFER_QUERY)}`
+      : canonicalPath);
   }
 
   const { data: relatedProducts } = await supabase
@@ -212,7 +218,7 @@ export default async function ProductPage({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      <ProductDetail product={data} relatedProducts={relatedWithImages} />
+      <ProductDetail product={data} relatedProducts={relatedWithImages} hasChristmasOffer={hasChristmasOffer} />
     </>
   )
 }

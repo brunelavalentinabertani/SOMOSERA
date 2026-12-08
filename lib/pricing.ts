@@ -14,6 +14,10 @@ export const INSTALLMENT_OPTIONS = [
 
 export type InstallmentCount = (typeof INSTALLMENT_OPTIONS)[number]["count"];
 
+export function applyUsdDiscount(priceUsd: number, discountUsd: number) {
+    return Math.max(0, priceUsd - discountUsd);
+}
+
 export function calculateInstallmentAmount(
     priceUsd: number,
     usdRate: number,

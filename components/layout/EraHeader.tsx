@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { productPath } from "../../lib/seo";
 import { catalogNavigation } from "../../lib/catalog-navigation";
+import { CHRISTMAS_OFFERS_PATH } from "../../lib/christmasOffers";
 import { useEffect, useState } from "react";
 import { Menu, MessageCircle, Search, X } from "lucide-react";
 import { useCurrencyPreference } from "../pricing/CurrencyPreference";
@@ -19,6 +20,29 @@ const navItems = [
     { id: "used", label: "Usados", href: "/usados", accent: true },
     { label: "Nosotros", href: "/nosotros" },
 ];
+
+const christmasTickerText = "Ofertas de navidad! Ahorra 40usd en productos seleccionados";
+const christmasTickerItems = Array.from({ length: 4 }, (_, index) => (
+    <span key={index} className="flex shrink-0 items-center gap-7 px-4 sm:gap-12 sm:px-6">
+        {christmasTickerText}
+        <span className="size-2 rotate-45 rounded-[1px] bg-[#a9e8a8]" />
+    </span>
+));
+
+function ChristmasTicker() {
+    return (
+        <Link
+            href={CHRISTMAS_OFFERS_PATH}
+            aria-label={christmasTickerText}
+            className="announcement-ticker block h-9 overflow-hidden bg-[#aa192c] text-[12px] font-black tracking-[0.08em] text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+        >
+            <span className="announcement-ticker-track flex h-full w-max items-center whitespace-nowrap" aria-hidden="true">
+                <span className="flex min-w-[100vw] shrink-0 justify-around">{christmasTickerItems}</span>
+                <span className="flex min-w-[100vw] shrink-0 justify-around">{christmasTickerItems}</span>
+            </span>
+        </Link>
+    );
+}
 
 function HeaderSearch() {
     const [open, setOpen] = useState(false);
@@ -69,7 +93,7 @@ function HeaderSearch() {
             </button>
 
             {open && (
-                <div className="fixed inset-x-4 top-20 z-50 border border-era-line bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-[340px]">
+                <div className="fixed inset-x-4 top-[116px] z-50 border border-era-line bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-[340px]">
                     <div className="relative">
                         <Search
                             size={17}
@@ -137,8 +161,9 @@ export default function EraHeader() {
 
     return (
         <>
-            <div aria-hidden="true" className="h-[72px] lg:h-[86px]" />
+            <div aria-hidden="true" className="h-[108px] lg:h-[122px]" />
             <header className="fixed inset-x-0 top-0 z-50 border-b border-era-line bg-era-white/95 backdrop-blur-md">
+                <ChristmasTicker />
                 <div className="relative mx-auto flex h-[72px] max-w-[1420px] items-center justify-between px-5 sm:px-8 lg:h-[86px] lg:px-12">
                     <Link href="/" aria-label="ERA home" onClick={() => setMobileMenuOpen(false)}>
                         <Image

@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { Product, ProductColor } from "@/types/product";
 import EraHeader from "../../../components/layout/EraHeader";
-import { calculatePrices } from "../../../lib/pricing";
+import { applyUsdDiscount, calculatePrices } from "../../../lib/pricing";
+import { CHRISTMAS_DISCOUNT_USD } from "../../../lib/christmasOffers";
 import { isDiscountEligibleProduct, isFotoVideoProduct } from "../../../lib/discountProducts";
 import { getWarranty } from "../../../lib/warranty";
 import { getProductDisplayPrice } from "../../../lib/productSort";
@@ -243,9 +244,11 @@ function RelatedCard({ product, settings }: { product: Product; settings: Settin
 export default function ProductDetail({
     product,
     relatedProducts,
+    hasChristmasOffer,
 }: {
     product: Product;
     relatedProducts: Product[];
+    hasChristmasOffer: boolean;
 }) {
     const [settings, setSettings] = useState<Settings | null>(null);
     const variants = useMemo(
@@ -284,7 +287,7 @@ export default function ProductDetail({
     ];
     const acceptsGeneralDiscountCode = isDiscountEligibleProduct(product);
     const acceptsAltarisDiscountCode = isFotoVideoProduct(product);
-    const acceptsDiscountCode = acceptsGeneralDiscountCode || acceptsAltarisDiscountCode;
+    const acceptsDiscountCode = !hasChristmasOffer && (acceptsGeneralDiscountCode || acceptsAltarisDiscountCode);
 
     useEffect(() => {
         let active = true;
@@ -415,7 +418,8 @@ export default function ProductDetail({
     const appliedCodeIsEligible = appliedDiscountCode === "ALTARIS25"
         ? acceptsAltarisForSelectedPrice
         : acceptsGeneralDiscountCode;
-    const discountApplied = appliedCodeIsEligible
+    const discountApplied = acceptsDiscountCode
+        && appliedCodeIsEligible
         && discountStatus === "applied"
         && appliedDiscountCode !== null
         && !shouldConsult;
@@ -423,15 +427,19 @@ export default function ProductDetail({
         ? "invalid"
         : discountStatus;
     const discountUsd = appliedDiscountCode ? DISCOUNTS_USD[appliedDiscountCode] : 0;
-    const basePriceUsd = discountApplied && regularBasePriceUsd !== null
-        ? Math.max(regularBasePriceUsd - discountUsd, 0)
-        : regularBasePriceUsd;
+    const activeDiscountUsd = hasChristmasOffer ? CHRISTMAS_DISCOUNT_USD : discountApplied ? discountUsd : 0;
+    const basePriceUsd = !shouldConsult ? applyUsdDiscount(regularBasePriceUsd, activeDiscountUsd) : regularBasePriceUsd;
+    const multipliers = {
+        transferMultiplier: settings?.transfer_multiplier,
+        listMultiplier: settings?.list_multiplier,
+    };
     const prices = !shouldConsult && settings?.usd_rate
-        ? calculatePrices(basePriceUsd!, settings.usd_rate, {
-            transferMultiplier: settings.transfer_multiplier,
-            listMultiplier: settings.list_multiplier,
-        })
+        ? calculatePrices(basePriceUsd!, settings.usd_rate, multipliers)
         : null;
+    const previousPrice = hasChristmasOffer && !shouldConsult ? {
+        usd: regularBasePriceUsd,
+        ars: settings?.usd_rate ? calculatePrices(regularBasePriceUsd, settings.usd_rate, multipliers) : null,
+    } : undefined;
 
     const handleApplyDiscount = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -447,7 +455,9 @@ export default function ProductDetail({
 
     const handleBuy = () => {
         let message = `Hola! Quiero consultar por ${product.name}`;
-        if (discountApplied && appliedDiscountCode) {
+        if (hasChristmasOffer && !shouldConsult) {
+            message = `¡Hola! Quiero consultar por ${product.name} con la oferta de Navidad`;
+        } else if (discountApplied && appliedDiscountCode) {
             if (appliedDiscountCode === "SOMOSERA35") {
                 message = `¡Hola! ¡Soy parte de la comunidad de SOMOS ERA! 🚀 Quiero consultar por ${product.name}`;
             } else {
@@ -500,10 +510,15 @@ export default function ProductDetail({
                             </p>
 
                             <div className="mt-8 border-b border-era-line pb-7">
+                                {hasChristmasOffer && !shouldConsult && (
+                                    <p className="mb-4 w-fit rounded-[4px] bg-[#e6f2e9] px-3 py-1.5 text-[13px] font-bold text-[#175a39]">
+                                        Oferta de Navidad
+                                    </p>
+                                )}
                                 {shouldConsult ? (
                                     <p className="text-[36px] font-black">CONSULTAR</p>
-                                ) : prices ? (
-                                    <ProductPrice priceUsd={basePriceUsd!} prices={prices} variant="detail" />
+                                ) : prices || previousPrice ? (
+                                    <ProductPrice priceUsd={basePriceUsd!} prices={prices} regularPrice={previousPrice} variant="detail" />
                                 ) : (
                                     <p className="text-[20px] font-black text-era-text-muted">Calculando precios...</p>
                                 )}

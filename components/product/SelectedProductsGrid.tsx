@@ -2,11 +2,17 @@
 
 import { useEffect, useState } from "react";
 import type { Product } from "@/types/product";
-import { ProductTile, type Settings } from "../products/ProductsClient";
-import ProductSort from "../../components/product/ProductSort";
+import { ProductTile, type Settings } from "../../app/products/ProductsClient";
+import ProductSort from "./ProductSort";
 import { sortProductsByPrice, type ProductSortOrder } from "../../lib/productSort";
 
-export default function DiscountProductsGrid({ products }: { products: Product[] }) {
+export default function SelectedProductsGrid({
+  products,
+  offer,
+}: {
+  products: Product[];
+  offer?: { query: string; discountUsd: number };
+}) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [sortOrder, setSortOrder] = useState<ProductSortOrder>("");
 
@@ -37,11 +43,11 @@ export default function DiscountProductsGrid({ products }: { products: Product[]
       <div className="mb-6 flex justify-end">
         <ProductSort value={sortOrder} onChange={setSortOrder} />
       </div>
-    <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-5">
-      {sortProductsByPrice(products, sortOrder).map((product) => (
-        <ProductTile key={product.id} product={product} settings={settings} />
-      ))}
-    </div>
+      <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-5">
+        {sortProductsByPrice(products, sortOrder).map((product) => (
+          <ProductTile key={product.id} product={product} settings={settings} offer={offer} />
+        ))}
+      </div>
     </>
   );
 }

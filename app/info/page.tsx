@@ -122,7 +122,7 @@ export default function InfoPage() {
 
       <div className="mx-auto max-w-[1420px] px-5 sm:px-8 lg:px-12">
         {sections.map(({ id, title, Icon, items }) => (
-          <section key={id} id={id} className="scroll-mt-24 border-t border-era-line py-12">
+          <section key={id} id={id} className="scroll-mt-32 border-t border-era-line py-12 lg:scroll-mt-36">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[310px_1fr] lg:gap-16">
               <div>
                 <Icon size={38} strokeWidth={1.5} />
