@@ -13,6 +13,7 @@ type SearchResult = {
     id: string;
     name: string;
     category: string | null;
+    hasChristmasOffer: boolean;
 };
 
 const navItems = [
@@ -144,6 +145,9 @@ function HeaderSearch() {
                                             {product.category}
                                         </span>
                                     )}
+                                {product.hasChristmasOffer && (
+                                    <span className="mt-1 block text-[11px] font-bold text-[#175a39]">Oferta de Navidad</span>
+                                )}
                                 </Link>
                             ))}
                         </div>

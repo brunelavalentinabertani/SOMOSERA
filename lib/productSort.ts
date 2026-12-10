@@ -1,4 +1,6 @@
 import type { Product } from "@/types/product";
+import { getChristmasDiscountUsd } from "./christmasOffers";
+import { applyUsdDiscount } from "./pricing";
 
 export type ProductSortOrder = "" | "price-asc" | "price-desc";
 
@@ -10,7 +12,7 @@ export function hasActiveProductPrice(product: {
     .some((price) => typeof price === "number" && Number.isFinite(price) && price > 0);
 }
 
-export function getProductDisplayPrice(product: Product) {
+function getRegularDisplayPrice(product: Product) {
   const variant = [...(product.product_variants ?? [])]
     .filter((item) => typeof item.price_usd === "number" && Number.isFinite(item.price_usd) && item.price_usd > 0)
     .sort((a, b) => {
@@ -19,21 +21,31 @@ export function getProductDisplayPrice(product: Product) {
     })[0];
 
   if (variant) return variant.price_usd;
-  return typeof product.price_usd === "number" && product.price_usd > 0 ? product.price_usd : null;
+  return typeof product.price_usd === "number" && Number.isFinite(product.price_usd) && product.price_usd > 0
+    ? product.price_usd
+    : null;
+}
+
+export function getProductDisplayPrice(product: Product) {
+  const regularPriceUsd = getRegularDisplayPrice(product);
+  if (regularPriceUsd === null) return null;
+
+  const discountUsd = getChristmasDiscountUsd(product);
+  return {
+    priceUsd: applyUsdDiscount(regularPriceUsd, discountUsd),
+    previousPriceUsd: discountUsd > 0 ? regularPriceUsd : undefined,
+  };
 }
 
 export function sortProductsByPrice(products: Product[], order: ProductSortOrder) {
   if (!order) return products;
 
   return products
-    .map((product) => ({ product, price: getProductDisplayPrice(product) }))
+    .map((product) => ({ product, price: getProductDisplayPrice(product)?.priceUsd ?? null }))
     .sort((a, b) => {
-      const aHasPrice = a.price !== null && Number.isFinite(a.price) && a.price > 0;
-      const bHasPrice = b.price !== null && Number.isFinite(b.price) && b.price > 0;
-      if (!aHasPrice && !bHasPrice) return 0;
-      if (!aHasPrice) return 1;
-      if (!bHasPrice) return -1;
-      return order === "price-asc" ? a.price! - b.price! : b.price! - a.price!;
+      if (a.price === null) return b.price === null ? 0 : 1;
+      if (b.price === null) return -1;
+      return order === "price-asc" ? a.price - b.price : b.price - a.price;
     })
     .map(({ product }) => product);
 }

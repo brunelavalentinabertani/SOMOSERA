@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "../../../../lib/supabaseClient";
 import { isProductHidden } from "../../../../lib/catalogVisibility";
+import { isChristmasOfferProduct } from "../../../../lib/christmasOffers";
 import { hasActiveProductPrice } from "../../../../lib/productSort";
 
 const SEARCH_LIMIT = 6;
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
   try {
     const { data, error } = await supabase
       .from("products")
-      .select("id, name, category, price_usd, product_variants(price_usd)")
+      .select("id, name, brand, category, price_usd, product_variants(price_usd)")
       .eq("is_active", true)
       .neq("category", "Usados")
       .limit(1000);
@@ -65,6 +66,7 @@ export async function GET(request: Request) {
           id: product.id,
           name: product.name,
           category: product.category,
+          hasChristmasOffer: isChristmasOfferProduct(product),
         })),
     );
   } catch {

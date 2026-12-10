@@ -1,9 +1,10 @@
 import type { Product } from "@/types/product";
 
 export const CHRISTMAS_OFFERS_PATH = "/ofertas-de-navidad";
-export const CHRISTMAS_OFFER_QUERY = { oferta: "navidad" } as const;
 export const CHRISTMAS_DISCOUNT_USD = 40;
 export const OSMO_POCKET_VLOG_ID = "862cddaa-2cee-46e5-acb3-f4430398b881";
+
+type ChristmasProduct = Pick<Product, "id" | "brand" | "category" | "name">;
 
 const phoneBrands = new Set(["samsung", "xiaomi", "motorola"]);
 const excludedDrones = new Set([
@@ -11,15 +12,16 @@ const excludedDrones = new Set([
   "dji goggles 2",
   "dji control rc w screen",
 ]);
-function normalize(value: string) {
-  return value.normalize("NFD")
+
+function normalize(value: string | null) {
+  return (value ?? "").normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
 
-export function isChristmasOfferProduct(product: Pick<Product, "id" | "brand" | "category" | "name">) {
+export function isChristmasOfferProduct(product: ChristmasProduct) {
   const category = normalize(product.category);
 
   if (category === "drones") {
@@ -30,4 +32,8 @@ export function isChristmasOfferProduct(product: Pick<Product, "id" | "brand" | 
   return category === "macbooks"
     || (category === "celulares" && phoneBrands.has(normalize(product.brand)))
     || product.id === OSMO_POCKET_VLOG_ID;
+}
+
+export function getChristmasDiscountUsd(product: ChristmasProduct) {
+  return isChristmasOfferProduct(product) ? CHRISTMAS_DISCOUNT_USD : 0;
 }

@@ -14,8 +14,8 @@ import {
 } from "lucide-react";
 import { Product, ProductColor } from "@/types/product";
 import EraHeader from "../../../components/layout/EraHeader";
-import { applyUsdDiscount, calculatePrices } from "../../../lib/pricing";
-import { CHRISTMAS_DISCOUNT_USD } from "../../../lib/christmasOffers";
+import { applyUsdDiscount, getPriceDisplay, type PricingSettings } from "../../../lib/pricing";
+import { getChristmasDiscountUsd } from "../../../lib/christmasOffers";
 import { isDiscountEligibleProduct, isFotoVideoProduct } from "../../../lib/discountProducts";
 import { getWarranty } from "../../../lib/warranty";
 import { getProductDisplayPrice } from "../../../lib/productSort";
@@ -37,12 +37,6 @@ const DISCOUNT_CODES = Object.keys(DISCOUNTS_USD) as DiscountCode[];
 function isDiscountCode(value: string): value is DiscountCode {
     return (DISCOUNT_CODES as readonly string[]).includes(value);
 }
-
-type Settings = {
-    usd_rate: number;
-    transfer_multiplier: number;
-    list_multiplier: number;
-};
 
 const detailBenefits = [
     { title: "Retiro en Palermo", text: "", Icon: Store },
@@ -202,15 +196,10 @@ function isPhotographyCamera(product: Product) {
     return !photographyAccessoryTerms.some((term) => normalizedName.includes(term));
 }
 
-function RelatedCard({ product, settings }: { product: Product; settings: Settings | null }) {
+function RelatedCard({ product, settings }: { product: Product; settings: PricingSettings | null }) {
     const image = getCardImage(product);
     const price = getProductDisplayPrice(product);
-    const prices = price && settings?.usd_rate
-        ? calculatePrices(price, settings.usd_rate, {
-            transferMultiplier: settings.transfer_multiplier,
-            listMultiplier: settings.list_multiplier,
-        })
-        : null;
+    const display = price ? getPriceDisplay(price.priceUsd, settings, price.previousPriceUsd) : null;
 
     return (
         <article className="relative rounded-[8px] border border-era-line bg-white p-5">
@@ -226,10 +215,10 @@ function RelatedCard({ product, settings }: { product: Product; settings: Settin
                 </div>
                 <h3 className="mt-4 text-[14px] font-semibold">{product.name}</h3>
             </Link>
-            {price ? (
-                prices ? (
+            {display ? (
+                display.prices || display.regularPrice ? (
                     <div className="mt-3">
-                        <ProductPrice priceUsd={price} prices={prices} />
+                        <ProductPrice {...display} />
                     </div>
                 ) : (
                     <p className="mt-2 text-[14px] font-bold text-era-text-muted">Calculando precios...</p>
@@ -244,13 +233,11 @@ function RelatedCard({ product, settings }: { product: Product; settings: Settin
 export default function ProductDetail({
     product,
     relatedProducts,
-    hasChristmasOffer,
 }: {
     product: Product;
     relatedProducts: Product[];
-    hasChristmasOffer: boolean;
 }) {
-    const [settings, setSettings] = useState<Settings | null>(null);
+    const [settings, setSettings] = useState<PricingSettings | null>(null);
     const variants = useMemo(
         () => sortVariants((product.product_variants ?? []).filter(
             (variant) => typeof variant.price_usd === "number" && variant.price_usd > 0,
@@ -287,6 +274,8 @@ export default function ProductDetail({
     ];
     const acceptsGeneralDiscountCode = isDiscountEligibleProduct(product);
     const acceptsAltarisDiscountCode = isFotoVideoProduct(product);
+    const christmasDiscountUsd = getChristmasDiscountUsd(product);
+    const hasChristmasOffer = christmasDiscountUsd > 0;
     const acceptsDiscountCode = !hasChristmasOffer && (acceptsGeneralDiscountCode || acceptsAltarisDiscountCode);
 
     useEffect(() => {
@@ -297,7 +286,7 @@ export default function ProductDetail({
                 const response = await fetch("/api/settings");
                 if (!response.ok) return;
 
-                const data = (await response.json()) as Settings;
+                const data = (await response.json()) as PricingSettings;
                 if (active) setSettings(data);
             } catch {
                 if (active) setSettings(null);
@@ -427,19 +416,14 @@ export default function ProductDetail({
         ? "invalid"
         : discountStatus;
     const discountUsd = appliedDiscountCode ? DISCOUNTS_USD[appliedDiscountCode] : 0;
-    const activeDiscountUsd = hasChristmasOffer ? CHRISTMAS_DISCOUNT_USD : discountApplied ? discountUsd : 0;
-    const basePriceUsd = !shouldConsult ? applyUsdDiscount(regularBasePriceUsd, activeDiscountUsd) : regularBasePriceUsd;
-    const multipliers = {
-        transferMultiplier: settings?.transfer_multiplier,
-        listMultiplier: settings?.list_multiplier,
-    };
-    const prices = !shouldConsult && settings?.usd_rate
-        ? calculatePrices(basePriceUsd!, settings.usd_rate, multipliers)
+    const activeDiscountUsd = discountApplied ? discountUsd : christmasDiscountUsd;
+    const display = !shouldConsult
+        ? getPriceDisplay(
+            applyUsdDiscount(regularBasePriceUsd, activeDiscountUsd),
+            settings,
+            hasChristmasOffer ? regularBasePriceUsd : undefined,
+        )
         : null;
-    const previousPrice = hasChristmasOffer && !shouldConsult ? {
-        usd: regularBasePriceUsd,
-        ars: settings?.usd_rate ? calculatePrices(regularBasePriceUsd, settings.usd_rate, multipliers) : null,
-    } : undefined;
 
     const handleApplyDiscount = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -515,10 +499,10 @@ export default function ProductDetail({
                                         Oferta de Navidad
                                     </p>
                                 )}
-                                {shouldConsult ? (
+                                {!display ? (
                                     <p className="text-[36px] font-black">CONSULTAR</p>
-                                ) : prices || previousPrice ? (
-                                    <ProductPrice priceUsd={basePriceUsd!} prices={prices} regularPrice={previousPrice} variant="detail" />
+                                ) : display.prices || display.regularPrice ? (
+                                    <ProductPrice {...display} variant="detail" />
                                 ) : (
                                     <p className="text-[20px] font-black text-era-text-muted">Calculando precios...</p>
                                 )}
@@ -731,7 +715,7 @@ export default function ProductDetail({
                                 data-whatsapp-product-name={product.name}
                                 data-whatsapp-brand={product.brand}
                                 data-whatsapp-category={product.category}
-                                data-whatsapp-value={basePriceUsd ?? undefined}
+                                data-whatsapp-value={display?.priceUsd}
                                 data-whatsapp-variant-id={activeVariant?.id}
                                 data-whatsapp-variant-name={activeVariant ? formatVariantOption(activeVariant) : undefined}
                                 className="mt-7 flex h-16 w-full cursor-pointer items-center justify-center gap-3 rounded-[4px] bg-era-black text-[18px] font-bold text-white"

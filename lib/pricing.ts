@@ -3,6 +3,12 @@ export type PricingMultipliers = {
     listMultiplier?: number;     // default 1.55
 };
 
+export type PricingSettings = {
+    usd_rate: number;
+    transfer_multiplier: number;
+    list_multiplier: number;
+};
+
 const INSTALLMENT_TRANSFER_MULTIPLIER = 1.05;
 
 export const INSTALLMENT_OPTIONS = [
@@ -48,4 +54,18 @@ export function calculatePrices(
             amount: calculateInstallmentAmount(priceUsd, usdRate, count),
         })),
     };
+}
+
+export function getPriceDisplay(priceUsd: number, settings: PricingSettings | null, previousPriceUsd?: number) {
+    const multipliers = {
+        transferMultiplier: settings?.transfer_multiplier,
+        listMultiplier: settings?.list_multiplier,
+    };
+    const prices = settings?.usd_rate ? calculatePrices(priceUsd, settings.usd_rate, multipliers) : null;
+    const regularPrice = previousPriceUsd === undefined ? undefined : {
+        usd: previousPriceUsd,
+        ars: settings?.usd_rate ? calculatePrices(previousPriceUsd, settings.usd_rate, multipliers) : null,
+    };
+
+    return { priceUsd, prices, regularPrice };
 }

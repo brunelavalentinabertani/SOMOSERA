@@ -5,7 +5,8 @@ import { cache } from "react"
 import ProductDetail from "./ProductDetail"
 import { Product } from "@/types/product"
 import { isProductHidden } from "../../../lib/catalogVisibility"
-import { CHRISTMAS_OFFER_QUERY, isChristmasOfferProduct } from "../../../lib/christmasOffers"
+import { getChristmasDiscountUsd } from "../../../lib/christmasOffers"
+import { applyUsdDiscount } from "../../../lib/pricing"
 import { hasActiveProductPrice } from "../../../lib/productSort"
 import { absoluteUrl, extractProductId, productPath, seoDescription } from "../../../lib/seo"
 
@@ -108,12 +109,10 @@ export async function generateMetadata({
 
 export default async function ProductPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ oferta?: string | string[] }>
 }) {
-  const [{ id }, { oferta }] = await Promise.all([params, searchParams]);
+  const { id } = await params;
 
   if (!id) {
     return notFound()
@@ -124,12 +123,9 @@ export default async function ProductPage({
     return notFound()
   }
 
-  const hasChristmasOffer = oferta === CHRISTMAS_OFFER_QUERY.oferta && isChristmasOfferProduct(data);
   const canonicalPath = productPath(data);
   if (`/products/${id}` !== canonicalPath) {
-    permanentRedirect(hasChristmasOffer
-      ? `${canonicalPath}?${new URLSearchParams(CHRISTMAS_OFFER_QUERY)}`
-      : canonicalPath);
+    permanentRedirect(canonicalPath);
   }
 
   const { data: relatedProducts } = await supabase
@@ -179,7 +175,7 @@ export default async function ProductPage({
     data.price_usd,
     ...data.product_variants.map((variant) => variant.price_usd),
   ].filter((price): price is number => typeof price === "number" && price > 0);
-  const lowestPrice = prices.length ? Math.min(...prices) : null;
+  const lowestPrice = prices.length ? applyUsdDiscount(Math.min(...prices), getChristmasDiscountUsd(data)) : null;
   const image = data.image_url || data.product_variants.find((variant) => variant.image_url)?.image_url;
   const productJsonLd = {
     "@context": "https://schema.org",
@@ -190,7 +186,7 @@ export default async function ProductPage({
     sku: data.id,
     brand: { "@type": "Brand", name: data.brand },
     category: data.category,
-    offers: lowestPrice ? {
+    offers: lowestPrice !== null ? {
       "@type": "Offer",
       url: absoluteUrl(canonicalPath),
       priceCurrency: "USD",
@@ -218,7 +214,7 @@ export default async function ProductPage({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      <ProductDetail product={data} relatedProducts={relatedWithImages} hasChristmasOffer={hasChristmasOffer} />
+      <ProductDetail product={data} relatedProducts={relatedWithImages} />
     </>
   )
 }

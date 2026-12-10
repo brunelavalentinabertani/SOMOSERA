@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import EraHeader from "../../components/layout/EraHeader";
 import { isProductHidden } from "../../lib/catalogVisibility";
+import { isChristmasOfferProduct } from "../../lib/christmasOffers";
 import { isDiscountEligibleProduct } from "../../lib/discountProducts";
 import { hasActiveProductPrice } from "../../lib/productSort";
 import { supabase } from "../../lib/supabaseClient";
@@ -50,6 +51,7 @@ export default async function DiscountProductsPage() {
     .filter((product) =>
       !isProductHidden(product) &&
       hasActiveProductPrice(product) &&
+      !isChristmasOfferProduct(product) &&
       isDiscountEligibleProduct(product),
     )
     .sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));

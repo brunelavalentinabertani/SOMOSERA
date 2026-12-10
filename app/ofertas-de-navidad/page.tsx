@@ -5,7 +5,6 @@ import SelectedProductsGrid from "../../components/product/SelectedProductsGrid"
 import { isProductHidden } from "../../lib/catalogVisibility";
 import {
   CHRISTMAS_DISCOUNT_USD,
-  CHRISTMAS_OFFER_QUERY,
   CHRISTMAS_OFFERS_PATH,
   isChristmasOfferProduct,
   OSMO_POCKET_VLOG_ID,
@@ -61,10 +60,7 @@ export default async function ChristmasOffersPage() {
 
       <section aria-label="Productos seleccionados" className="mx-auto max-w-[1420px] px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
         {products.length > 0 ? (
-          <SelectedProductsGrid
-            products={products}
-            offer={{ query: new URLSearchParams(CHRISTMAS_OFFER_QUERY).toString(), discountUsd: CHRISTMAS_DISCOUNT_USD }}
-          />
+          <SelectedProductsGrid products={products} />
         ) : (
           <p className="text-era-text-muted">
             {error ? "No pudimos cargar las ofertas. Volvé a intentar en unos minutos." : "Por el momento no hay ofertas disponibles."}
