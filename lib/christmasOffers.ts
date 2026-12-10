@@ -1,4 +1,5 @@
 import type { Product } from "@/types/product";
+import { isDiscountEligibleProduct } from "./discountProducts";
 
 export const CHRISTMAS_OFFERS_PATH = "/ofertas-de-navidad";
 export const CHRISTMAS_DISCOUNT_USD = 40;
@@ -7,6 +8,7 @@ export const OSMO_POCKET_VLOG_ID = "862cddaa-2cee-46e5-acb3-f4430398b881";
 type ChristmasProduct = Pick<Product, "id" | "brand" | "category" | "name">;
 
 const phoneBrands = new Set(["samsung", "xiaomi", "motorola"]);
+const cameraBrands = new Set(["sony", "canon", "nikon"]);
 const excludedDrones = new Set([
   "dji control avata rc motion 2",
   "dji goggles 2",
@@ -23,6 +25,7 @@ function normalize(value: string | null) {
 
 export function isChristmasOfferProduct(product: ChristmasProduct) {
   const category = normalize(product.category);
+  const brand = normalize(product.brand);
 
   if (category === "drones") {
     const name = normalize(product.name);
@@ -30,7 +33,8 @@ export function isChristmasOfferProduct(product: ChristmasProduct) {
   }
 
   return category === "macbooks"
-    || (category === "celulares" && phoneBrands.has(normalize(product.brand)))
+    || (category === "celulares" && phoneBrands.has(brand))
+    || (category === "fotografia" && cameraBrands.has(brand) && isDiscountEligibleProduct(product))
     || product.id === OSMO_POCKET_VLOG_ID;
 }
 
